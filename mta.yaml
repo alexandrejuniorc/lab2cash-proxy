@@ -1,7 +1,7 @@
 _schema-version: 3.3.0
-ID: lab2cash-proxy
+ID: lab2cash-proxy-cap
 version: 1.0.0
-description: "A simple CAP project."
+description: "S/4HANA Cloud Lab 2 - Cash Application"
 parameters:
   enable-parallel-deployments: true
 build-parameters:
@@ -11,7 +11,7 @@ build-parameters:
         - npm ci
         - npx cds build --production
 modules:
-  - name: lab2cash-proxy-srv
+  - name: lab2cash-proxy-cap-srv
     type: nodejs
     path: gen/srv
     parameters:
@@ -24,19 +24,39 @@ modules:
         properties:
           srv-url: ${default-url}
     requires:
-      - name: lab2cash-proxy-auth
+      - name: lab2cash-proxy-cap-auth
+      - name: lab2cash-proxy-cap-connectivity
+      - name: lab2cash-proxy-cap-destination
 
 resources:
-  - name: lab2cash-proxy-auth
+  - name: lab2cash-proxy-cap-auth
     type: org.cloudfoundry.managed-service
     parameters:
       service: xsuaa
       service-plan: application
       path: ./xs-security.json
       config:
-        xsappname: lab2cash-proxy-${org}-${space}
+        xsappname: lab2cash-proxy-cap-${org}-${space}
         tenant-mode: dedicated
-        oauth2-configuration:
-          credential-types:
-            - "binding-secret"
-            - "x509"
+  - name: lab2cash-proxy-cap-connectivity
+    type: org.cloudfoundry.managed-service
+    parameters:
+      service: connectivity
+      service-plan: lite
+  - name: lab2cash-proxy-cap-destination
+    type: org.cloudfoundry.managed-service
+    parameters:
+        config:
+          HTML5Runtime_enabled: true
+          init_data:
+            instance:
+              destinations:
+                - Authentication: NoAuthentication
+                  Name: ui5
+                  ProxyType: Internet
+                  Type: HTTP
+                  URL: https://ui5.sap.com
+              existing_destinations_policy: update
+            version: 1.0.0
+        service: destination
+        service-plan: lite
